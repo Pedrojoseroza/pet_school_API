@@ -3,8 +3,8 @@ import logging
 from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 from mysql.connector import Error as MySQLError
-
 from database import executar_sql
+from schemas import PetEntrada, TutorEntrada
 
 app = FastAPI(title="API da pet-school")
 
@@ -83,4 +83,32 @@ def consultar_tutor(tutor_id: int = Path(gt=0)):
     return {
         "dados": representar_tutor(tutores[0]),
         "didatica": {"sql": sql, "parametros": list(parametros)},
+    }
+
+@app.post("/pets", status_code=201)
+def criar_pet(pet: PetEntrada, response: Response):
+    sql = """
+        INSERT INTO pets (nome_pet, especie, tutor_id_tutor)
+        VALUES (%s, %s, %s)
+    """.strip()
+
+    parametros = (pet.nome_pet, pet.especie, pet.tutor_id)
+    resultado = executar_sql(sql, parametros, escrita=True)
+    pet_id = resultado["id_gerado"]
+
+    response.headers["Location"] = f"/pets/{pet_id}"
+
+    return {
+        "dados": {
+            "id": pet_id,
+            "nome": pet.nome_pet,
+            "especie": pet.especie,
+            "tutor_id": pet.tutor_id
+        },
+        "didatica": {
+            "sql": sql,
+            "parametros": [
+                pet.nome,,
+            ],
+        },
     }
